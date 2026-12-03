@@ -1,0 +1,70 @@
+name: ci
+
+on:
+  push:
+    branches: [main, "cursor/**"]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            build-essential cmake pkg-config \
+            libsqlite3-dev libcurl4-openssl-dev libssl-dev \
+            nlohmann-json3-dev libpoppler-cpp-dev clang-format
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSIFT_BUILD_TESTS=ON -DCMAKE_CXX_COMPILER=g++ -DCMAKE_C_COMPILER=gcc
+
+      - name: Build
+        run: cmake --build build -j$(nproc)
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: clang-format check
+        run: |
+          find include src tests bench \( -name '*.hpp' -o -name '*.cpp' \) -print0 | \
+            xargs -0 clang-format --dry-run --Werror
+
+  asan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            build-essential cmake pkg-config \
+            libsqlite3-dev libcurl4-openssl-dev libssl-dev \
+            nlohmann-json3-dev libpoppler-cpp-dev
+      - name: Configure ASan
+        run: cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSIFT_ENABLE_ASAN=ON -DSIFT_BUILD_BENCH=OFF -DCMAKE_CXX_COMPILER=g++ -DCMAKE_C_COMPILER=gcc
+      - name: Build & test ASan
+        run: |
+          cmake --build build-asan -j$(nproc)
+          ctest --test-dir build-asan --output-on-failure
+
+  tsan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            build-essential cmake pkg-config \
+            libsqlite3-dev libcurl4-openssl-dev libssl-dev \
+            nlohmann-json3-dev libpoppler-cpp-dev
+      - name: Configure TSan
+        run: cmake -S . -B build-tsan -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSIFT_ENABLE_TSAN=ON -DSIFT_BUILD_BENCH=OFF -DCMAKE_CXX_COMPILER=g++ -DCMAKE_C_COMPILER=gcc
+      - name: Build & test TSan
+        run: |
+          cmake --build build-tsan -j$(nproc)
+          ctest --test-dir build-tsan --output-on-failure
