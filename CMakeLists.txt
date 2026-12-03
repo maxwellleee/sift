@@ -11,6 +11,21 @@ option(SIFT_ENABLE_TSAN "Build with ThreadSanitizer" OFF)
 option(SIFT_BUILD_TESTS "Build unit tests" ON)
 option(SIFT_BUILD_BENCH "Build benchmarks" ON)
 
+if(SIFT_ENABLE_ASAN AND SIFT_ENABLE_TSAN)
+  message(FATAL_ERROR "ASan and TSan cannot be enabled together")
+endif()
+
+# Apply sanitizers to every target (lib + all executables) so instrumented
+# static-library objects always link against the sanitizer runtime.
+if(SIFT_ENABLE_ASAN)
+  add_compile_options(-fsanitize=address -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address)
+endif()
+if(SIFT_ENABLE_TSAN)
+  add_compile_options(-fsanitize=thread -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=thread)
+endif()
+
 find_package(SQLite3 REQUIRED)
 find_package(CURL REQUIRED)
 find_package(OpenSSL REQUIRED)
@@ -52,27 +67,10 @@ target_link_libraries(sift_lib
     pthread
 )
 
-target_compile_options(sift_lib PRIVATE
-  -Wall -Wextra -Wpedantic
-  $<$<BOOL:${SIFT_ENABLE_ASAN}>:-fsanitize=address -fno-omit-frame-pointer>
-  $<$<BOOL:${SIFT_ENABLE_TSAN}>:-fsanitize=thread -fno-omit-frame-pointer>
-)
-
-target_link_options(sift_lib PRIVATE
-  $<$<BOOL:${SIFT_ENABLE_ASAN}>:-fsanitize=address>
-  $<$<BOOL:${SIFT_ENABLE_TSAN}>:-fsanitize=thread>
-)
+target_compile_options(sift_lib PRIVATE -Wall -Wextra -Wpedantic)
 
 add_executable(sift src/main.cpp)
 target_link_libraries(sift PRIVATE sift_lib)
-target_compile_options(sift PRIVATE
-  $<$<BOOL:${SIFT_ENABLE_ASAN}>:-fsanitize=address -fno-omit-frame-pointer>
-  $<$<BOOL:${SIFT_ENABLE_TSAN}>:-fsanitize=thread -fno-omit-frame-pointer>
-)
-target_link_options(sift PRIVATE
-  $<$<BOOL:${SIFT_ENABLE_ASAN}>:-fsanitize=address>
-  $<$<BOOL:${SIFT_ENABLE_TSAN}>:-fsanitize=thread>
-)
 
 if(SIFT_BUILD_BENCH)
   add_executable(sift_bench bench/bench_main.cpp)
@@ -100,14 +98,6 @@ if(SIFT_BUILD_TESTS)
     tests/test_search_rrf.cpp
   )
   target_link_libraries(sift_tests PRIVATE sift_lib GTest::gtest_main)
-  target_compile_options(sift_tests PRIVATE
-    $<$<BOOL:${SIFT_ENABLE_ASAN}>:-fsanitize=address -fno-omit-frame-pointer>
-    $<$<BOOL:${SIFT_ENABLE_TSAN}>:-fsanitize=thread -fno-omit-frame-pointer>
-  )
-  target_link_options(sift_tests PRIVATE
-    $<$<BOOL:${SIFT_ENABLE_ASAN}>:-fsanitize=address>
-    $<$<BOOL:${SIFT_ENABLE_TSAN}>:-fsanitize=thread>
-  )
   include(GoogleTest)
   gtest_discover_tests(sift_tests)
 endif()

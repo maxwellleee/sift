@@ -75,7 +75,7 @@ std::string sha256_file(const std::filesystem::path& path) {
 }
 
 std::int64_t mtime_ns(const std::filesystem::path& path) {
-  struct stat st {};
+  struct stat st{};
   if (stat(path.c_str(), &st) != 0) {
     return 0;
   }
