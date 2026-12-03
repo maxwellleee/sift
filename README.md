@@ -187,8 +187,6 @@ make demo
 ## Docs
 
 - [DESIGN.md](DESIGN.md) — decision records
-- [INTERVIEW_PREP.md](INTERVIEW_PREP.md) — defend-the-design notes
-- [WRITEUPS.md](WRITEUPS.md) — resume / team-match blurbs from measured numbers
 - [mcp/README.md](mcp/README.md) — agent integration
 
 ## License

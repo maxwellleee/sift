@@ -20,3 +20,9 @@ bench/corpus/
 *.db-wal
 *.db-shm
 .bin/
+
+# Private interview/resume material (kept outside the public tree)
+INTERVIEW_PREP.md
+WRITEUPS.md
+**/INTERVIEW_PREP.md
+**/WRITEUPS.md
